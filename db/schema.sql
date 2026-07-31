@@ -1,4 +1,4 @@
--- Hotel ABC — SQL Server schema + seed data
+-- OrderFlow — SQL Server schema + seed data
 -- Run this in SSMS / Azure Data Studio / sqlcmd against your SQL Server instance.
 -- Recreates the shape of src/lib/data.ts (CATEGORIES, ITEMS, SECTIONS, TABLES) as real tables.
 

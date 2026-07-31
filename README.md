@@ -1,6 +1,6 @@
-# Hotel ABC — Ordering & Billing
+# OrderFlow — Ordering & Billing
 
-A mobile/tablet/laptop-responsive ordering and billing app for waiters and admins, built from the Hotel ABC Claude Design prototype. Frontend-only prototype with in-memory mock data (no backend yet).
+A mobile/tablet/laptop-responsive ordering and billing app for waiters and admins, built from the OrderFlow Claude Design prototype. Frontend-only prototype with in-memory mock data (no backend yet).
 
 ## Features
 

@@ -3,13 +3,13 @@ import "./globals.css";
 import RegisterSW from "@/components/RegisterSW";
 
 export const metadata: Metadata = {
-    title: "Hotel ABC — Ordering & Billing",
+    title: "OrderFlow — Ordering & Billing",
     description:
-        "Ordering and billing app for waiters and owners at Hotel ABC.",
+        "Ordering and billing app for waiters and owners at OrderFlow.",
     appleWebApp: {
         capable: true,
         statusBarStyle: "default",
-        title: "Hotel ABC",
+        title: "OrderFlow",
     },
 };
 
