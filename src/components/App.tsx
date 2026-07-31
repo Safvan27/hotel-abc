@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useIsNarrow } from "@/hooks/useIsNarrow";
-import { createTable, deleteTable, fetchCategories, fetchItems, fetchOrderForTable, fetchSections, fetchTables, saveOrder, updateTable } from "@/lib/api";
+import { createTable, deleteTable, fetchCategories, fetchItems, fetchOrderForTable, fetchSections, fetchTables, login, saveOrder, updateTable } from "@/lib/api";
 import type { TableInput } from "@/lib/api";
 import type { CartItem, Category, HotelTable, MenuItem, OrderStatus, Role, Screen, ServeSection, TableStatus } from "@/lib/types";
 import LoginScreen from "./LoginScreen";
@@ -66,9 +66,10 @@ export default function App() {
     };
   }, []);
 
-  const handleLogin = (r: Role, username: string) => {
+  const handleLogin = async (r: Role, username: string, password: string) => {
+    const { displayName } = await login({ role: r, username, password });
     setRole(r);
-    setUserDisplay(username || (r === "admin" ? "Admin" : "Waiter Raj"));
+    setUserDisplay(displayName);
     setScreen("tables");
   };
 
