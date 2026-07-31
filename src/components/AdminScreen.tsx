@@ -150,7 +150,7 @@ export default function AdminScreen({
                             flex: "none",
                         }}
                     >
-                        A
+                        O
                     </div>
                     <div
                         style={{

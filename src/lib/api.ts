@@ -1,4 +1,4 @@
-import type { CartItem, Category, HotelTable, MenuItem, OrderRecord, OrderStatus, ServeSection, TableStatus } from "./types";
+import type { CartItem, Category, HotelTable, MenuItem, OrderRecord, OrderStatus, Role, ServeSection, TableStatus } from "./types";
 import {
   demoCreateTable,
   demoDeleteTable,
@@ -14,6 +14,30 @@ import {
 // Set NEXT_PUBLIC_DEMO_MODE=true (e.g. in Vercel project env vars) to serve data from
 // an in-memory store instead of the SQL Server DB, which is only reachable on localhost.
 const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+export interface LoginPayload {
+  username: string;
+  password: string;
+  role: Role;
+}
+
+export interface LoginResult {
+  role: Role;
+  displayName: string;
+}
+
+export async function login(payload: LoginPayload): Promise<LoginResult> {
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || "Login failed");
+  }
+  return res.json();
+}
 
 export async function fetchSections(): Promise<string[]> {
   if (DEMO_MODE) return demoGetSections();

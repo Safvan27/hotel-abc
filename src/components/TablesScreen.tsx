@@ -132,7 +132,7 @@ export default function TablesScreen({
                         fontWeight: 800,
                     }}
                 >
-                    A
+                    O
                 </div>
                 <div style={{ display: "flex", flexDirection: "column" }}>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>

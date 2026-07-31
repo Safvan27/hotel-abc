@@ -5,15 +5,29 @@ import { colors } from "@/lib/colors";
 import type { Role } from "@/lib/types";
 
 interface Props {
-    onLogin: (role: Role, username: string) => void;
+    onLogin: (role: Role, username: string, password: string) => Promise<void>;
 }
 
 export default function LoginScreen({ onLogin }: Props) {
     const [role, setRole] = useState<Role>("waiter");
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState("");
 
     const roleLabel = role === "admin" ? "Admin" : "Waiter";
+
+    const handleSubmit = async () => {
+        setError("");
+        setSubmitting(true);
+        try {
+            await onLogin(role, username, password);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Login failed");
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     const tabBase: CSSProperties = {
         flex: 1,
@@ -69,7 +83,7 @@ export default function LoginScreen({ onLogin }: Props) {
                         fontWeight: 800,
                     }}
                 >
-                    A
+                    O
                 </div>
                 <div
                     style={{
@@ -167,6 +181,9 @@ export default function LoginScreen({ onLogin }: Props) {
                             type="password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
+                            onKeyDown={(e) =>
+                                e.key === "Enter" && handleSubmit()
+                            }
                             placeholder="••••••"
                             style={{
                                 padding: "11px 12px",
@@ -179,8 +196,26 @@ export default function LoginScreen({ onLogin }: Props) {
                     </label>
                 </div>
 
+                {error && (
+                    <div
+                        style={{
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: colors.danger,
+                            background: "oklch(0.96 0.03 30)",
+                            border: `1px solid ${colors.dangerBorder}`,
+                            borderRadius: 8,
+                            padding: "8px 10px",
+                            textAlign: "center",
+                        }}
+                    >
+                        {error}
+                    </div>
+                )}
+
                 <button
-                    onClick={() => onLogin(role, username)}
+                    onClick={handleSubmit}
+                    disabled={submitting}
                     style={{
                         padding: 13,
                         border: "none",
@@ -189,20 +224,12 @@ export default function LoginScreen({ onLogin }: Props) {
                         color: "white",
                         fontWeight: 700,
                         fontSize: 14,
-                        cursor: "pointer",
+                        cursor: submitting ? "default" : "pointer",
+                        opacity: submitting ? 0.7 : 1,
                     }}
                 >
-                    Log In as {roleLabel}
+                    {submitting ? "Logging in…" : `Log In as ${roleLabel}`}
                 </button>
-                <div
-                    style={{
-                        fontSize: 11,
-                        color: colors.mutedLighter,
-                        textAlign: "center",
-                    }}
-                >
-                    Any username / password works in this prototype
-                </div>
             </div>
         </div>
     );
