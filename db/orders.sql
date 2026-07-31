@@ -1,4 +1,4 @@
--- Hotel ABC — Orders + OrderItems
+-- OrderFlow — Orders + OrderItems
 -- Run against the HotelABC database created by db/schema.sql (adds to it, does not touch existing tables).
 
 USE HotelABC;
