@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { colors, statusColors } from "@/lib/colors";
-import type { TableInput } from "@/lib/api";
-import type { AdminTab, Category, HotelTable, MenuItem } from "@/lib/types";
+import type { NewStaffInput, TableInput } from "@/lib/api";
+import type { AdminTab, Category, HotelTable, MenuItem, StaffMember } from "@/lib/types";
 import TableFormModal from "./TableFormModal";
+import StaffScreen from "./StaffScreen";
 
 interface Props {
     isNarrow: boolean;
@@ -12,10 +13,14 @@ interface Props {
     items: MenuItem[];
     categories: Category[];
     sections: string[];
+    staff: StaffMember[];
     onBackToTables: () => void;
     onAddTable: (input: TableInput) => Promise<void>;
     onUpdateTable: (id: string, input: TableInput) => Promise<void>;
     onDeleteTable: (id: string) => Promise<void>;
+    onAddStaff: (input: NewStaffInput) => Promise<void>;
+    onDeleteStaff: (id: string) => Promise<void>;
+    onLogout: () => void;
 }
 
 const NAV_ITEMS: { id: AdminTab; label: string; icon: string }[] = [
@@ -66,13 +71,6 @@ function Card({
     );
 }
 
-const STAFF: [string, string, string][] = [
-    ["Raj Kumar", "Waiter", "Online"],
-    ["Priya S", "Waiter", "Online"],
-    ["Arun M", "Waiter", "Offline"],
-    ["Meena K", "Admin", "Online"],
-];
-
 const REPORT_DAYS: [string, number][] = [
     ["Mon", 60],
     ["Tue", 75],
@@ -89,10 +87,14 @@ export default function AdminScreen({
     items,
     categories,
     sections,
+    staff,
     onBackToTables,
     onAddTable,
     onUpdateTable,
     onDeleteTable,
+    onAddStaff,
+    onDeleteStaff,
+    onLogout,
 }: Props) {
     const [tab, setTab] = useState<AdminTab>("overview");
     const [formTarget, setFormTarget] = useState<HotelTable | "new" | null>(
@@ -116,17 +118,23 @@ export default function AdminScreen({
     };
 
     return (
-        <div style={{ flex: 1, display: "flex", minHeight: "100vh" }}>
+        <div style={{ flex: 1, display: "flex" }}>
             <div
                 style={{
+                    position: "fixed",
+                    top: 0,
+                    left: 0,
                     width: navWidth,
+                    height: "100vh",
                     flex: "none",
+                    overflowY: "auto",
                     background: colors.darker,
                     color: "white",
                     display: "flex",
                     flexDirection: "column",
                     padding: "16px 10px",
                     gap: 4,
+                    zIndex: 10,
                 }}
             >
                 <div
@@ -137,21 +145,17 @@ export default function AdminScreen({
                         padding: "6px 8px 18px",
                     }}
                 >
-                    <div
+                    <img
+                        src="/brand/logo-icon.png"
+                        alt="OrderFlow"
                         style={{
                             width: 30,
                             height: 30,
                             borderRadius: 8,
-                            background: colors.accent,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontWeight: 800,
                             flex: "none",
+                            objectFit: "cover",
                         }}
-                    >
-                        O
-                    </div>
+                    />
                     <div
                         style={{
                             display: adminWide ? "inline" : "none",
@@ -206,6 +210,7 @@ export default function AdminScreen({
                         textAlign: "left",
                         background: "rgba(255,255,255,0.08)",
                         color: "white",
+                        flex: "none",
                     }}
                 >
                     <span>&#8592;</span>
@@ -213,12 +218,36 @@ export default function AdminScreen({
                         Table View
                     </span>
                 </button>
+                <button
+                    onClick={onLogout}
+                    style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                        padding: "10px 10px",
+                        borderRadius: 9,
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        textAlign: "left",
+                        background: "rgba(255,255,255,0.08)",
+                        color: "white",
+                        flex: "none",
+                    }}
+                >
+                    <span>&#9211;</span>
+                    <span style={{ display: adminWide ? "inline" : "none" }}>
+                        Log Out
+                    </span>
+                </button>
             </div>
 
             <div
                 style={{
                     flex: 1,
-                    overflow: "auto",
+                    marginLeft: navWidth,
+                    minHeight: "100vh",
                     padding: 24,
                     background: colors.panelBgAlt,
                 }}
@@ -257,9 +286,9 @@ export default function AdminScreen({
                                 sub={`across ${sections.length} sections`}
                             />
                             <Card
-                                label="Staff Online"
-                                value="5"
-                                sub="2 admins, 3 waiters"
+                                label="Staff"
+                                value={String(staff.length)}
+                                sub={`${staff.filter((s) => s.role === "admin").length} admins, ${staff.filter((s) => s.role === "waiter").length} waiters`}
                             />
                         </div>
                     </div>
@@ -533,94 +562,7 @@ export default function AdminScreen({
                     </div>
                 )}
 
-                {tab === "staff" && (
-                    <div
-                        style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: 16,
-                        }}
-                    >
-                        <div style={{ fontSize: 18, fontWeight: 800 }}>
-                            Staff Accounts
-                        </div>
-                        <div
-                            style={{
-                                background: "white",
-                                borderRadius: 12,
-                                border: `1px solid ${colors.borderLight}`,
-                                overflow: "hidden",
-                            }}
-                        >
-                            {STAFF.map((row, i) => (
-                                <div
-                                    key={i}
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: 12,
-                                        padding: "12px 16px",
-                                        borderTop: i
-                                            ? `1px solid ${colors.panelBg}`
-                                            : "none",
-                                    }}
-                                >
-                                    <div
-                                        style={{
-                                            width: 32,
-                                            height: 32,
-                                            borderRadius: "50%",
-                                            background: "oklch(0.9 0.02 250)",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            fontWeight: 700,
-                                            fontSize: 12,
-                                        }}
-                                    >
-                                        {row[0][0]}
-                                    </div>
-                                    <div
-                                        style={{
-                                            fontWeight: 700,
-                                            fontSize: 13,
-                                            flex: 1,
-                                        }}
-                                    >
-                                        {row[0]}
-                                    </div>
-                                    <div
-                                        style={{
-                                            fontSize: "11.5px",
-                                            color: colors.mutedLight,
-                                            width: 60,
-                                        }}
-                                    >
-                                        {row[1]}
-                                    </div>
-                                    <span
-                                        style={{
-                                            fontSize: "10.5px",
-                                            fontWeight: 700,
-                                            padding: "3px 10px",
-                                            borderRadius: 20,
-                                            background:
-                                                row[2] === "Online"
-                                                    ? "oklch(0.92 0.05 150)"
-                                                    : "oklch(0.93 0.006 250)",
-                                            color:
-                                                row[2] === "Online"
-                                                    ? "oklch(0.5 0.13 150)"
-                                                    : colors.mutedLight,
-                                        }}
-                                    >
-                                        {row[2]}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
+                {tab === "staff" && <StaffScreen staff={staff} onAddStaff={onAddStaff} onDeleteStaff={onDeleteStaff} />}
 
                 {tab === "reports" && (
                     <div
