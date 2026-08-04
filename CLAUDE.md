@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run build` — production build
 - `npm start` — run production build
 - `npm run lint` — ESLint (flat config in `eslint.config.mjs`, `eslint-config-next` core-web-vitals + typescript)
-- `node scripts/gen-icons.js` — regenerate PWA icons (`public/icons/*`, `src/app/icon.png`, `src/app/apple-icon.png`) from the accent color hardcoded in that script; re-run after changing the brand color
+- `node scripts/gen-icons.js` — regenerate PWA icons (`public/icons/*`, `src/app/icon.png`, `src/app/apple-icon.png`) from the source badge at `public/brand/logo-icon.png`; re-run after swapping that file
 
 No test suite is configured.
 

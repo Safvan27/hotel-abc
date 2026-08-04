@@ -61,43 +61,15 @@ export default function LoginScreen({ onLogin }: Props) {
                 minHeight: "100vh",
             }}
         >
-            <div
+            <img
+                src="/brand/logo-full.png"
+                alt="OrderFlow — Take Orders. Serve Better."
                 style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "6px",
+                    width: 220,
+                    maxWidth: "70%",
+                    height: "auto",
                 }}
-            >
-                <div
-                    style={{
-                        width: 64,
-                        height: 64,
-                        borderRadius: 16,
-                        background: colors.accent,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: "white",
-                        fontSize: 26,
-                        fontWeight: 800,
-                    }}
-                >
-                    O
-                </div>
-                <div
-                    style={{
-                        fontSize: 22,
-                        fontWeight: 800,
-                        color: colors.dark,
-                    }}
-                >
-                    OrderFlow
-                </div>
-                <div style={{ fontSize: 13, color: colors.muted }}>
-                    Ordering &amp; Billing
-                </div>
-            </div>
+            />
 
             <div
                 style={{

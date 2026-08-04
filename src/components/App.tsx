@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useIsNarrow } from "@/hooks/useIsNarrow";
-import { createTable, deleteTable, fetchCategories, fetchItems, fetchOrderForTable, fetchSections, fetchTables, login, saveOrder, updateTable } from "@/lib/api";
-import type { TableInput } from "@/lib/api";
-import type { CartItem, Category, HotelTable, MenuItem, OrderStatus, Role, Screen, ServeSection, TableStatus } from "@/lib/types";
+import { createStaff, createTable, deleteStaff, deleteTable, fetchCategories, fetchItems, fetchOrderForTable, fetchSections, fetchStaff, fetchTables, login, saveOrder, updateTable } from "@/lib/api";
+import type { NewStaffInput, TableInput } from "@/lib/api";
+import type { CartItem, Category, HotelTable, MenuItem, OrderStatus, Role, Screen, ServeSection, StaffMember, TableStatus } from "@/lib/types";
 import LoginScreen from "./LoginScreen";
 import TablesScreen from "./TablesScreen";
 import OrderScreen from "./OrderScreen";
@@ -23,6 +23,7 @@ export default function App() {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [sections, setSections] = useState<string[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
@@ -49,12 +50,13 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const [t, i, c, s] = await Promise.all([fetchTables(), fetchItems(), fetchCategories(), fetchSections()]);
+        const [t, i, c, s, st] = await Promise.all([fetchTables(), fetchItems(), fetchCategories(), fetchSections(), fetchStaff()]);
         if (cancelled) return;
         setTables(t);
         setItems(i);
         setCategories(c);
         setSections(s);
+        setStaff(st);
         setDataLoaded(true);
       } catch (err) {
         if (cancelled) return;
@@ -110,6 +112,28 @@ export default function App() {
       showToast("Table removed");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to remove table");
+      throw err;
+    }
+  };
+
+  const handleAddStaff = async (input: NewStaffInput) => {
+    try {
+      const created = await createStaff(input);
+      setStaff((ss) => [...ss, created]);
+      showToast(`${created.displayName} added`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to add staff");
+      throw err;
+    }
+  };
+
+  const handleDeleteStaff = async (id: string) => {
+    try {
+      await deleteStaff(id);
+      setStaff((ss) => ss.filter((s) => s.id !== id));
+      showToast("Staff removed");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to remove staff");
       throw err;
     }
   };
@@ -312,10 +336,14 @@ export default function App() {
           items={items}
           categories={categories}
           sections={sections}
+          staff={staff}
           onBackToTables={() => setScreen("tables")}
           onAddTable={handleAddTable}
           onUpdateTable={handleUpdateTable}
           onDeleteTable={handleDeleteTable}
+          onAddStaff={handleAddStaff}
+          onDeleteStaff={handleDeleteStaff}
+          onLogout={handleLogout}
         />
       )}
 

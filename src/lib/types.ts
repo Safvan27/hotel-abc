@@ -47,3 +47,10 @@ export interface OrderRecord {
   customerPhone: string;
   items: CartItem[];
 }
+
+export interface StaffMember {
+  id: string;
+  username: string;
+  role: Role;
+  displayName: string;
+}

@@ -1,11 +1,14 @@
-import type { CartItem, Category, HotelTable, MenuItem, OrderRecord, OrderStatus, Role, ServeSection, TableStatus } from "./types";
+import type { CartItem, Category, HotelTable, MenuItem, OrderRecord, OrderStatus, Role, ServeSection, StaffMember, TableStatus } from "./types";
 import {
+  demoCreateStaff,
   demoCreateTable,
+  demoDeleteStaff,
   demoDeleteTable,
   demoGetCategories,
   demoGetItems,
   demoGetOrderForTable,
   demoGetSections,
+  demoGetStaff,
   demoGetTables,
   demoSaveOrder,
   demoUpdateTable,
@@ -37,6 +40,42 @@ export async function login(payload: LoginPayload): Promise<LoginResult> {
     throw new Error(body.error || "Login failed");
   }
   return res.json();
+}
+
+export interface NewStaffInput {
+  username: string;
+  password: string;
+  displayName: string;
+}
+
+export async function fetchStaff(): Promise<StaffMember[]> {
+  if (DEMO_MODE) return demoGetStaff();
+  const res = await fetch("/api/staff");
+  if (!res.ok) throw new Error("Failed to load staff");
+  return res.json();
+}
+
+export async function createStaff(payload: NewStaffInput): Promise<StaffMember> {
+  if (DEMO_MODE) return demoCreateStaff(payload);
+  const res = await fetch("/api/staff", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || "Failed to add staff");
+  }
+  return res.json();
+}
+
+export async function deleteStaff(id: string): Promise<void> {
+  if (DEMO_MODE) return demoDeleteStaff(id);
+  const res = await fetch(`/api/staff/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || "Failed to remove staff");
+  }
 }
 
 export async function fetchSections(): Promise<string[]> {

@@ -1,11 +1,12 @@
-import { DEMO_CATEGORIES, DEMO_ITEMS, DEMO_ORDERS, DEMO_SECTIONS, DEMO_TABLES } from "./demoData";
-import type { HotelTable, OrderRecord } from "./types";
-import type { SaveOrderPayload, TableInput, TableUpdateInput } from "./api";
+import { DEMO_CATEGORIES, DEMO_ITEMS, DEMO_ORDERS, DEMO_SECTIONS, DEMO_STAFF, DEMO_TABLES } from "./demoData";
+import type { HotelTable, OrderRecord, StaffMember } from "./types";
+import type { NewStaffInput, SaveOrderPayload, TableInput, TableUpdateInput } from "./api";
 
 // In-memory data for the Vercel demo, where no real database is reachable.
 // Seeded from demoData.ts and mutated in place; resets on page refresh / cold start.
 let tables: HotelTable[] = DEMO_TABLES.map((t) => ({ ...t }));
 const orders: Record<string, OrderRecord> = { ...DEMO_ORDERS };
+let staff: StaffMember[] = DEMO_STAFF.map((s) => ({ ...s }));
 let nextOrderId = Math.max(0, ...Object.values(DEMO_ORDERS).map((o) => o.id)) + 1;
 let nextTableNum = Math.max(0, ...tables.map((t) => t.num)) + 1;
 
@@ -79,6 +80,38 @@ export function demoGetOrderForTable(tableId: string): OrderRecord | null {
   const order = orders[tableId];
   if (!order || order.status === "completed" || order.status === "cancelled") return null;
   return order;
+}
+
+export function demoGetStaff(): StaffMember[] {
+  return staff;
+}
+
+export function demoCreateStaff(payload: NewStaffInput): StaffMember {
+  if (!payload.username || !payload.password || !payload.displayName) {
+    throw new Error("username, password and displayName are required");
+  }
+  if (payload.password.length < 4) {
+    throw new Error("Password must be at least 4 characters");
+  }
+  if (staff.some((s) => s.username === payload.username)) {
+    throw new Error("Username is already taken");
+  }
+  // Staff added from this screen are always waiters — admin accounts are provisioned separately.
+  const member: StaffMember = {
+    id: "u" + Date.now().toString(36),
+    username: payload.username,
+    role: "waiter",
+    displayName: payload.displayName,
+  };
+  staff = [...staff, member];
+  return member;
+}
+
+export function demoDeleteStaff(id: string): void {
+  const member = staff.find((s) => s.id === id);
+  if (!member) throw new Error("Staff member not found");
+  if (member.role === "admin") throw new Error("Admin accounts can't be removed here");
+  staff = staff.filter((s) => s.id !== id);
 }
 
 export function demoSaveOrder(payload: SaveOrderPayload): { id: number } {

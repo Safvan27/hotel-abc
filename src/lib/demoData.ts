@@ -1,4 +1,4 @@
-import type { Category, HotelTable, MenuItem, OrderRecord } from "./types";
+import type { Category, HotelTable, MenuItem, OrderRecord, StaffMember } from "./types";
 
 export const DEMO_SECTIONS: string[] = ["AC", "Outdoor"];
 
@@ -152,3 +152,10 @@ export const DEMO_ORDERS: Record<string, OrderRecord> = {
     ],
   },
 };
+
+export const DEMO_STAFF: StaffMember[] = [
+  { id: "u1", username: "admin", role: "admin", displayName: "Admin" },
+  { id: "u2", username: "raj", role: "waiter", displayName: "Waiter Raj" },
+  { id: "u3", username: "priya", role: "waiter", displayName: "Priya S" },
+  { id: "u4", username: "arun", role: "waiter", displayName: "Arun M" },
+];
