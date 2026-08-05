@@ -1,7 +1,11 @@
 import { getPool, sql } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 import type { NextRequest } from "next/server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof Response) return auth;
+
   const pool = await getPool();
   const result = await pool.request().query(`
     SELECT t.id, t.num, s.name AS section, t.seats, t.status, t.occupiedSince, t.name
@@ -20,6 +24,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = requireAuth(request, ["admin"]);
+  if (auth instanceof Response) return auth;
+
   const body = await request.json();
   const { section, seats, name } = body as { section: string; seats: number; name?: string };
 

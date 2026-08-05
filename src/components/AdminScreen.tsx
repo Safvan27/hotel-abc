@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { colors, statusColors } from "@/lib/colors";
+import { fetchOrderHistory } from "@/lib/api";
 import type { NewStaffInput, TableInput } from "@/lib/api";
-import type { AdminTab, Category, HotelTable, MenuItem, StaffMember } from "@/lib/types";
+import type { AdminTab, Category, HotelTable, MenuItem, OrderHistoryEntry, StaffMember } from "@/lib/types";
 import TableFormModal from "./TableFormModal";
 import StaffScreen from "./StaffScreen";
+import OrderHistoryList from "./OrderHistoryList";
 
 interface Props {
     isNarrow: boolean;
@@ -28,6 +30,7 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: string }[] = [
     { id: "menu", label: "Menu Items", icon: "☰" },
     { id: "tables", label: "Tables & Sections", icon: "⬚" },
     { id: "staff", label: "Staff", icon: "☺" },
+    { id: "orders", label: "Orders", icon: "▧" },
     { id: "reports", label: "Reports", icon: "☷" },
 ];
 
@@ -101,8 +104,35 @@ export default function AdminScreen({
         null,
     );
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [orderWaiterFilter, setOrderWaiterFilter] = useState("all");
+    const [orderHistory, setOrderHistory] = useState<OrderHistoryEntry[]>([]);
+    const [ordersLoading, setOrdersLoading] = useState(false);
+    const [ordersError, setOrdersError] = useState<string | null>(null);
     const adminWide = !isNarrow;
     const navWidth = adminWide ? 210 : 56;
+
+    // ordersLoading/ordersError are reset to their "fetch in flight" state from the event
+    // handlers that trigger a fetch (the Orders nav button, the waiter filter) rather than here,
+    // so this effect only ever calls setState from within the promise callbacks below.
+    useEffect(() => {
+        if (tab !== "orders") return;
+        let cancelled = false;
+        fetchOrderHistory(orderWaiterFilter === "all" ? undefined : orderWaiterFilter)
+            .then((data) => {
+                if (!cancelled) setOrderHistory(data);
+            })
+            .catch((err) => {
+                if (!cancelled) {
+                    setOrdersError(err instanceof Error ? err.message : "Failed to load orders");
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setOrdersLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [tab, orderWaiterFilter]);
 
     const handleDeleteClick = async (t: HotelTable) => {
         const label = "Table " + t.num + (t.name ? " (" + t.name + ")" : "");
@@ -169,7 +199,13 @@ export default function AdminScreen({
                 {NAV_ITEMS.map((nav) => (
                     <button
                         key={nav.id}
-                        onClick={() => setTab(nav.id)}
+                        onClick={() => {
+                            setTab(nav.id);
+                            if (nav.id === "orders") {
+                                setOrdersLoading(true);
+                                setOrdersError(null);
+                            }
+                        }}
                         style={{
                             display: "flex",
                             alignItems: "center",
@@ -563,6 +599,62 @@ export default function AdminScreen({
                 )}
 
                 {tab === "staff" && <StaffScreen staff={staff} onAddStaff={onAddStaff} onDeleteStaff={onDeleteStaff} />}
+
+                {tab === "orders" && (
+                    <div
+                        style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 16,
+                        }}
+                    >
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                flexWrap: "wrap",
+                                gap: 10,
+                            }}
+                        >
+                            <div style={{ fontSize: 18, fontWeight: 800 }}>
+                                Orders
+                            </div>
+                            <select
+                                value={orderWaiterFilter}
+                                onChange={(e) => {
+                                    setOrderWaiterFilter(e.target.value);
+                                    setOrdersLoading(true);
+                                    setOrdersError(null);
+                                }}
+                                style={{
+                                    padding: "8px 12px",
+                                    borderRadius: 9,
+                                    border: `1px solid ${colors.border}`,
+                                    background: "white",
+                                    color: colors.text,
+                                    fontSize: "12.5px",
+                                    fontWeight: 600,
+                                }}
+                            >
+                                <option value="all">All Waiters</option>
+                                {staff
+                                    .filter((s) => s.role === "waiter")
+                                    .map((s) => (
+                                        <option key={s.id} value={s.id}>
+                                            {s.displayName}
+                                        </option>
+                                    ))}
+                            </select>
+                        </div>
+                        <OrderHistoryList
+                            orders={orderHistory}
+                            loading={ordersLoading}
+                            error={ordersError}
+                            showWaiter={orderWaiterFilter === "all"}
+                        />
+                    </div>
+                )}
 
                 {tab === "reports" && (
                     <div

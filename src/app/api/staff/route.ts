@@ -1,14 +1,21 @@
 import { getPool, sql } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import type { NextRequest } from "next/server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = requireAuth(request, ["admin"]);
+  if (auth instanceof Response) return auth;
+
   const pool = await getPool();
   const result = await pool.request().query("SELECT id, username, role, displayName FROM dbo.Users ORDER BY role, displayName");
   return Response.json(result.recordset);
 }
 
 export async function POST(request: NextRequest) {
+  const auth = requireAuth(request, ["admin"]);
+  if (auth instanceof Response) return auth;
+
   const body = await request.json();
   const { username, password, displayName } = body as { username?: string; password?: string; displayName?: string };
 

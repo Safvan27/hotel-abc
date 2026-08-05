@@ -24,6 +24,7 @@ interface Props {
   onSend: () => void;
   onPrint: () => void;
   onCancel: () => void;
+  onComplete: () => void;
 }
 
 export default function OrderScreen({
@@ -45,6 +46,7 @@ export default function OrderScreen({
   onSend,
   onPrint,
   onCancel,
+  onComplete,
 }: Props) {
   const [activeCategory, setActiveCategory] = useState(categories[0]?.id ?? "");
   const [search, setSearch] = useState("");
@@ -62,6 +64,7 @@ export default function OrderScreen({
     cart,
     serveSection,
     customerName,
+    tableStatus: table.status,
     onOpenCustomer,
     onIncQty,
     onDecQty,
@@ -76,6 +79,10 @@ export default function OrderScreen({
     onPrint,
     onCancel: () => {
       onCancel();
+      setCartOpen(false);
+    },
+    onComplete: () => {
+      onComplete();
       setCartOpen(false);
     },
   };

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useIsNarrow } from "@/hooks/useIsNarrow";
-import { createStaff, createTable, deleteStaff, deleteTable, fetchCategories, fetchItems, fetchOrderForTable, fetchSections, fetchStaff, fetchTables, login, saveOrder, updateTable } from "@/lib/api";
+import { createStaff, createTable, deleteStaff, deleteTable, fetchCategories, fetchItems, fetchOrderForTable, fetchSections, fetchStaff, fetchTables, login, logout, saveOrder, updateTable } from "@/lib/api";
 import type { NewStaffInput, TableInput } from "@/lib/api";
 import type { CartItem, Category, HotelTable, MenuItem, OrderStatus, Role, Screen, ServeSection, StaffMember, TableStatus } from "@/lib/types";
 import LoginScreen from "./LoginScreen";
@@ -11,7 +11,9 @@ import OrderScreen from "./OrderScreen";
 import AdminScreen from "./AdminScreen";
 import NoteModal from "./NoteModal";
 import CustomerModal from "./CustomerModal";
+import OrderHistoryModal from "./OrderHistoryModal";
 import Toast from "./Toast";
+import { LoadingPanel } from "./Spinner";
 
 export default function App() {
   const isNarrow = useIsNarrow();
@@ -32,6 +34,7 @@ export default function App() {
   const [noteItemId, setNoteItemId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [customerOpen, setCustomerOpen] = useState(false);
+  const [orderHistoryOpen, setOrderHistoryOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [toastMsg, setToastMsg] = useState("");
@@ -46,41 +49,49 @@ export default function App() {
 
   const selectedTable = tables.find((t) => t.id === selectedTableId) || null;
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const [t, i, c, s, st] = await Promise.all([fetchTables(), fetchItems(), fetchCategories(), fetchSections(), fetchStaff()]);
-        if (cancelled) return;
-        setTables(t);
-        setItems(i);
-        setCategories(c);
-        setSections(s);
-        setStaff(st);
-        setDataLoaded(true);
-      } catch (err) {
-        if (cancelled) return;
-        setDataError(err instanceof Error ? err.message : "Failed to load data");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Every data-fetching API route requires the JWT issued at login, so this only
+  // runs once a token exists — not on mount.
+  // /api/staff is admin-only server-side, so waiters skip that fetch entirely (they'd get a
+  // 403 otherwise) and simply keep the empty staff list — nothing waiter-facing reads it.
+  const loadData = async (r: Role) => {
+    setDataError(null);
+    try {
+      const [t, i, c, s, st] = await Promise.all([
+        fetchTables(),
+        fetchItems(),
+        fetchCategories(),
+        fetchSections(),
+        r === "admin" ? fetchStaff() : Promise.resolve<StaffMember[]>([]),
+      ]);
+      setTables(t);
+      setItems(i);
+      setCategories(c);
+      setSections(s);
+      setStaff(st);
+      setDataLoaded(true);
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : "Failed to load data");
+    }
+  };
 
   const handleLogin = async (r: Role, username: string, password: string) => {
     const { displayName } = await login({ role: r, username, password });
     setRole(r);
     setUserDisplay(displayName);
     setScreen("tables");
+    await loadData(r);
   };
 
   const handleLogout = () => {
+    logout();
     setScreen("login");
     setRole(null);
     setUserDisplay("");
     setSelectedTableId(null);
     setCart([]);
+    setDataLoaded(false);
+    setDataError(null);
+    setOrderHistoryOpen(false);
   };
 
   const handleAddTable = async (input: TableInput) => {
@@ -266,6 +277,18 @@ export default function App() {
       await handleSaveError(err, "Failed to print bill");
     }
   };
+  const completeOrder = async () => {
+    try {
+      await persistOrder("completed");
+      setCart([]);
+      setTables((ts) => ts.map((t) => (t.id === selectedTableId ? { ...t, status: "free", occupiedSince: undefined } : t)));
+      if (selectedTableId) syncTableStatus(selectedTableId, { status: "free", occupiedSince: null });
+      showToast("Order completed — table freed");
+      setScreen("tables");
+    } catch (err) {
+      await handleSaveError(err, "Failed to complete order");
+    }
+  };
 
   const noteItem = noteItemId ? items.find((i) => i.id === noteItemId) : null;
 
@@ -290,7 +313,7 @@ export default function App() {
       )}
 
       {screen !== "login" && !dataLoaded && !dataError && (
-        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>Loading…</div>
+        <LoadingPanel label="Loading…" />
       )}
 
       {screen === "tables" && role && dataLoaded && (
@@ -302,6 +325,7 @@ export default function App() {
           onOpenTable={handleOpenTable}
           onMarkOccupied={handleMarkOccupied}
           onGoAdmin={() => setScreen("admin")}
+          onOpenMyOrders={() => setOrderHistoryOpen(true)}
           onLogout={handleLogout}
         />
       )}
@@ -326,6 +350,7 @@ export default function App() {
           onSend={sendOrder}
           onPrint={printBill}
           onCancel={cancelOrder}
+          onComplete={completeOrder}
         />
       )}
 
@@ -359,6 +384,10 @@ export default function App() {
           onPhoneChange={setCustomerPhone}
           onClose={() => setCustomerOpen(false)}
         />
+      )}
+
+      {orderHistoryOpen && (
+        <OrderHistoryModal onClose={() => setOrderHistoryOpen(false)} />
       )}
 
       <Toast message={toastMsg} />

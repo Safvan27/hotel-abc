@@ -1,7 +1,11 @@
 import { getPool, sql } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 import type { NextRequest } from "next/server";
 
-export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = requireAuth(request, ["admin"]);
+  if (auth instanceof Response) return auth;
+
   const { id } = await params;
   const pool = await getPool();
 

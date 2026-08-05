@@ -108,3 +108,23 @@ INSERT INTO dbo.MenuItems (id, categoryId, name, price) VALUES
     ('c3',  'chicken',  'Butter Chicken',             260),
     ('c4',  'chicken',  'Tandoori Chicken',           280);
 GO
+
+-- Tables — mirrors src/lib/demoData.ts's DEMO_TABLES (T1-T12). db/orders.sql's seed orders
+-- reference these ids directly, so it must be run after this and find them already present.
+DECLARE @AC INT = (SELECT id FROM dbo.Sections WHERE name = 'AC');
+DECLARE @Outdoor INT = (SELECT id FROM dbo.Sections WHERE name = 'Outdoor');
+
+INSERT INTO dbo.HotelTables (id, num, sectionId, seats, status, occupiedSince) VALUES
+    ('T1',  1,  @AC,      4, 'ordered', DATEADD(MINUTE, -18, SYSDATETIME())),
+    ('T2',  2,  @AC,      2, 'billing', DATEADD(MINUTE, -31, SYSDATETIME())),
+    ('T3',  3,  @AC,      4, 'free',    NULL),
+    ('T4',  4,  @AC,      6, 'free',    NULL),
+    ('T5',  5,  @AC,      4, 'ordered', DATEADD(MINUTE, -70, SYSDATETIME())),
+    ('T6',  6,  @AC,      2, 'free',    NULL),
+    ('T7',  7,  @Outdoor, 4, 'billing', DATEADD(MINUTE, -6,  SYSDATETIME())),
+    ('T8',  8,  @Outdoor, 4, 'free',    NULL),
+    ('T9',  9,  @Outdoor, 2, 'free',    NULL),
+    ('T10', 10, @Outdoor, 6, 'ordered', DATEADD(MINUTE, -45, SYSDATETIME())),
+    ('T11', 11, @Outdoor, 4, 'free',    NULL),
+    ('T12', 12, @Outdoor, 4, 'ordered', DATEADD(MINUTE, -71, SYSDATETIME()));
+GO
