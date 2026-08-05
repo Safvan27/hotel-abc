@@ -1,6 +1,8 @@
 import { getPool, sql } from "@/lib/db";
+import { signAuthToken } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import type { NextRequest } from "next/server";
+import type { Role } from "@/lib/types";
 
 const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
@@ -17,7 +19,8 @@ export async function POST(request: NextRequest) {
     const demoPass = role === "admin" ? process.env.DEMO_ADMIN_PASS : process.env.DEMO_WAITER_PASS;
     const demoName = role === "admin" ? "Admin" : "Waiter Raj";
     if (demoUser && demoPass && username === demoUser && password === demoPass) {
-      return Response.json({ role, displayName: demoName });
+      const token = signAuthToken({ sub: "demo-" + role, username, role: role as Role, displayName: demoName });
+      return Response.json({ role, displayName: demoName, token });
     }
     return Response.json({ error: "Invalid username or password" }, { status: 401 });
   }
@@ -27,12 +30,13 @@ export async function POST(request: NextRequest) {
     .request()
     .input("username", sql.NVarChar, username)
     .input("role", sql.NVarChar, role)
-    .query("SELECT passwordHash, displayName FROM dbo.Users WHERE username = @username AND role = @role");
+    .query("SELECT id, passwordHash, displayName FROM dbo.Users WHERE username = @username AND role = @role");
 
   const user = result.recordset[0];
   if (!user || !bcrypt.compareSync(password, user.passwordHash)) {
     return Response.json({ error: "Invalid username or password" }, { status: 401 });
   }
 
-  return Response.json({ role, displayName: user.displayName });
+  const token = signAuthToken({ sub: String(user.id), username, role: role as Role, displayName: user.displayName });
+  return Response.json({ role, displayName: user.displayName, token });
 }

@@ -3,6 +3,7 @@
 import { CSSProperties, useState } from "react";
 import { colors } from "@/lib/colors";
 import type { Role } from "@/lib/types";
+import Spinner from "./Spinner";
 
 interface Props {
     onLogin: (role: Role, username: string, password: string) => Promise<void>;
@@ -189,6 +190,10 @@ export default function LoginScreen({ onLogin }: Props) {
                     onClick={handleSubmit}
                     disabled={submitting}
                     style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 9,
                         padding: 13,
                         border: "none",
                         borderRadius: 10,
@@ -200,6 +205,7 @@ export default function LoginScreen({ onLogin }: Props) {
                         opacity: submitting ? 0.7 : 1,
                     }}
                 >
+                    {submitting && <Spinner size={15} />}
                     {submitting ? "Logging in…" : `Log In as ${roleLabel}`}
                 </button>
             </div>

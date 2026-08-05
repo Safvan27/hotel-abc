@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { colors } from "@/lib/colors";
-import type { CartItem, InvoiceTab, ServeSection } from "@/lib/types";
+import type { CartItem, InvoiceTab, ServeSection, TableStatus } from "@/lib/types";
 
 interface Props {
   cart: CartItem[];
   serveSection: ServeSection;
   customerName: string;
+  tableStatus: TableStatus;
   onOpenCustomer: () => void;
   onIncQty: (cartId: string) => void;
   onDecQty: (cartId: string) => void;
@@ -15,6 +16,7 @@ interface Props {
   onSend: () => void;
   onPrint: () => void;
   onCancel: () => void;
+  onComplete: () => void;
   isNarrow: boolean;
   onClose: () => void;
 }
@@ -30,6 +32,7 @@ export default function InvoicePanel({
   cart,
   serveSection,
   customerName,
+  tableStatus,
   onOpenCustomer,
   onIncQty,
   onDecQty,
@@ -37,6 +40,7 @@ export default function InvoicePanel({
   onSend,
   onPrint,
   onCancel,
+  onComplete,
   isNarrow,
   onClose,
 }: Props) {
@@ -245,6 +249,26 @@ export default function InvoicePanel({
               Cancel Order
             </button>
           </div>
+          {tableStatus === "billing" && (
+            <div style={{ flex: "none", padding: "0 16px 16px" }}>
+              <button
+                onClick={onComplete}
+                style={{
+                  width: "100%",
+                  padding: 12,
+                  borderRadius: 9,
+                  border: "none",
+                  background: colors.green,
+                  color: "white",
+                  fontWeight: 700,
+                  fontSize: "12.5px",
+                  cursor: "pointer",
+                }}
+              >
+                Complete Order · Free Table
+              </button>
+            </div>
+          )}
         </>
       ) : (
         <div style={{ padding: "30px 16px", textAlign: "center", color: colors.mutedLight, fontSize: 13 }}>

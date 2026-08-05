@@ -21,6 +21,7 @@ interface Props {
     onOpenTable: (table: HotelTable) => void;
     onMarkOccupied: (table: HotelTable) => void;
     onGoAdmin: () => void;
+    onOpenMyOrders: () => void;
     onLogout: () => void;
 }
 
@@ -78,6 +79,7 @@ export default function TablesScreen({
     onOpenTable,
     onMarkOccupied,
     onGoAdmin,
+    onOpenMyOrders,
     onLogout,
 }: Props) {
     const [sectionFilter, setSectionFilter] = useState(sections[0] ?? "");
@@ -120,20 +122,17 @@ export default function TablesScreen({
                     color: "white",
                 }}
             >
-                <div
+                <img
+                    src="/brand/logo-icon.png"
+                    alt="OrderFlow"
                     style={{
                         width: 34,
                         height: 34,
                         borderRadius: 9,
-                        background: "rgba(255,255,255,0.18)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: 800,
+                        flex: "none",
+                        objectFit: "cover",
                     }}
-                >
-                    O
-                </div>
+                />
                 <div style={{ display: "flex", flexDirection: "column" }}>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>
                         OrderFlow
@@ -160,10 +159,28 @@ export default function TablesScreen({
                         Admin Dashboard
                     </button>
                 )}
+                {role === "waiter" && (
+                    <button
+                        onClick={onOpenMyOrders}
+                        style={{
+                            marginLeft: "auto",
+                            padding: "8px 14px",
+                            border: "none",
+                            borderRadius: 8,
+                            background: "rgba(255,255,255,0.18)",
+                            color: "white",
+                            fontWeight: 600,
+                            fontSize: 12,
+                            cursor: "pointer",
+                        }}
+                    >
+                        My Orders
+                    </button>
+                )}
                 <button
                     onClick={onLogout}
                     style={{
-                        marginLeft: role === "admin" ? 0 : "auto",
+                        marginLeft: 0,
                         padding: "8px 14px",
                         border: "none",
                         borderRadius: 8,

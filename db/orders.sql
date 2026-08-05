@@ -1,5 +1,6 @@
 -- OrderFlow — Orders + OrderItems
--- Run against the HotelABC database created by db/schema.sql (adds to it, does not touch existing tables).
+-- Run after db/schema.sql AND db/users.sql (Orders.createdBy references dbo.Users) — adds to the
+-- database, does not touch either of those tables.
 
 USE HotelABC;
 GO
@@ -16,6 +17,8 @@ CREATE TABLE dbo.Orders (
     serveSection  NVARCHAR(20) NOT NULL DEFAULT 'Dine In',
     customerName  NVARCHAR(100) NULL,
     customerPhone NVARCHAR(30) NULL,
+    -- Waiter who first took the order; set once on creation and left unchanged on later edits.
+    createdBy     NVARCHAR(20) NULL FOREIGN KEY REFERENCES dbo.Users(id),
     createdAt     DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     updatedAt     DATETIME2 NOT NULL DEFAULT SYSDATETIME()
 );
@@ -36,13 +39,17 @@ GO
 CREATE INDEX IX_Orders_TableId_Status ON dbo.Orders(tableId, status);
 GO
 
--- Seed data — one open order per table that schema.sql marks occupied/billing.
+CREATE INDEX IX_Orders_CreatedBy ON dbo.Orders(createdBy);
+GO
+
+-- Seed data — one open order per table that schema.sql marks occupied/billing, all taken by
+-- Waiter Raj ('u2' in db/users.sql) since he's the only seeded waiter account.
 -- Free tables get no rows here, so their order stays empty until the waiter adds items.
 DECLARE @OrderId INT;
 
 -- T1 — occupied 18 min ago
-INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdAt, updatedAt)
-VALUES ('T1', 'sent', 'Dine In', '', '', DATEADD(MINUTE, -18, SYSDATETIME()), DATEADD(MINUTE, -18, SYSDATETIME()));
+INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdBy, createdAt, updatedAt)
+VALUES ('T1', 'sent', 'Dine In', '', '', 'u2', DATEADD(MINUTE, -18, SYSDATETIME()), DATEADD(MINUTE, -18, SYSDATETIME()));
 SET @OrderId = SCOPE_IDENTITY();
 INSERT INTO dbo.OrderItems (orderId, itemId, name, price, qty, note) VALUES
     (@OrderId, 'st1', 'Chicken 65',    180, 1, ''),
@@ -52,8 +59,8 @@ GO
 
 -- T2 — billing 31 min ago
 DECLARE @OrderId INT;
-INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdAt, updatedAt)
-VALUES ('T2', 'billing', 'Dine In', '', '', DATEADD(MINUTE, -31, SYSDATETIME()), DATEADD(MINUTE, -5, SYSDATETIME()));
+INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdBy, createdAt, updatedAt)
+VALUES ('T2', 'billing', 'Dine In', '', '', 'u2', DATEADD(MINUTE, -31, SYSDATETIME()), DATEADD(MINUTE, -5, SYSDATETIME()));
 SET @OrderId = SCOPE_IDENTITY();
 INSERT INTO dbo.OrderItems (orderId, itemId, name, price, qty, note) VALUES
     (@OrderId, 'br1', 'Hyderabadi Chicken Biryani', 250, 2, ''),
@@ -63,8 +70,8 @@ GO
 
 -- T5 — occupied 70 min ago
 DECLARE @OrderId INT;
-INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdAt, updatedAt)
-VALUES ('T5', 'sent', 'Dine In', '', '', DATEADD(MINUTE, -70, SYSDATETIME()), DATEADD(MINUTE, -60, SYSDATETIME()));
+INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdBy, createdAt, updatedAt)
+VALUES ('T5', 'sent', 'Dine In', '', '', 'u2', DATEADD(MINUTE, -70, SYSDATETIME()), DATEADD(MINUTE, -60, SYSDATETIME()));
 SET @OrderId = SCOPE_IDENTITY();
 INSERT INTO dbo.OrderItems (orderId, itemId, name, price, qty, note) VALUES
     (@OrderId, 'br3', 'Mutton Biryani', 350, 1, ''),
@@ -75,8 +82,8 @@ GO
 
 -- T7 — billing 6 min ago
 DECLARE @OrderId INT;
-INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdAt, updatedAt)
-VALUES ('T7', 'billing', 'Dine In', '', '', DATEADD(MINUTE, -6, SYSDATETIME()), DATEADD(MINUTE, -1, SYSDATETIME()));
+INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdBy, createdAt, updatedAt)
+VALUES ('T7', 'billing', 'Dine In', '', '', 'u2', DATEADD(MINUTE, -6, SYSDATETIME()), DATEADD(MINUTE, -1, SYSDATETIME()));
 SET @OrderId = SCOPE_IDENTITY();
 INSERT INTO dbo.OrderItems (orderId, itemId, name, price, qty, note) VALUES
     (@OrderId, 'h1', 'Filter Coffee',   40,  2, ''),
@@ -85,8 +92,8 @@ GO
 
 -- T10 — occupied 45 min ago
 DECLARE @OrderId INT;
-INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdAt, updatedAt)
-VALUES ('T10', 'sent', 'Dine In', '', '', DATEADD(MINUTE, -45, SYSDATETIME()), DATEADD(MINUTE, -40, SYSDATETIME()));
+INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdBy, createdAt, updatedAt)
+VALUES ('T10', 'sent', 'Dine In', '', '', 'u2', DATEADD(MINUTE, -45, SYSDATETIME()), DATEADD(MINUTE, -40, SYSDATETIME()));
 SET @OrderId = SCOPE_IDENTITY();
 INSERT INTO dbo.OrderItems (orderId, itemId, name, price, qty, note) VALUES
     (@OrderId, 'm1', 'Chicken Mandi',  300, 2, ''),
@@ -97,8 +104,8 @@ GO
 
 -- T12 — occupied 71 min ago
 DECLARE @OrderId INT;
-INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdAt, updatedAt)
-VALUES ('T12', 'sent', 'Dine In', '', '', DATEADD(MINUTE, -71, SYSDATETIME()), DATEADD(MINUTE, -65, SYSDATETIME()));
+INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdBy, createdAt, updatedAt)
+VALUES ('T12', 'sent', 'Dine In', '', '', 'u2', DATEADD(MINUTE, -71, SYSDATETIME()), DATEADD(MINUTE, -65, SYSDATETIME()));
 SET @OrderId = SCOPE_IDENTITY();
 INSERT INTO dbo.OrderItems (orderId, itemId, name, price, qty, note) VALUES
     (@OrderId, 'c1', 'Chicken Roast', 220, 1, ''),

@@ -1,8 +1,12 @@
 import { getPool, sql } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 import type { CartItem } from "@/lib/types";
 import type { NextRequest } from "next/server";
 
 export async function GET(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof Response) return auth;
+
   const tableId = request.nextUrl.searchParams.get("tableId");
   if (!tableId) {
     return Response.json({ error: "tableId is required" }, { status: 400 });
@@ -48,6 +52,13 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof Response) return auth;
+
+  // demo-mode tokens (see /api/auth/login) use synthetic subs like "demo-admin" that
+  // aren't real Users rows — only attribute createdBy when it can resolve to one.
+  const waiterId = auth.sub.startsWith("demo-") ? null : auth.sub;
+
   const body = await request.json();
   const { tableId, status, serveSection, customerName, customerPhone, items } = body as {
     tableId: string;
@@ -95,10 +106,11 @@ export async function POST(request: NextRequest) {
         .input("serveSection", sql.NVarChar, serveSection)
         .input("customerName", sql.NVarChar, customerName ?? "")
         .input("customerPhone", sql.NVarChar, customerPhone ?? "")
+        .input("createdBy", sql.NVarChar, waiterId)
         .query(`
-          INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone)
+          INSERT INTO dbo.Orders (tableId, status, serveSection, customerName, customerPhone, createdBy)
           OUTPUT INSERTED.id
-          VALUES (@tableId, @status, @serveSection, @customerName, @customerPhone)
+          VALUES (@tableId, @status, @serveSection, @customerName, @customerPhone, @createdBy)
         `);
       orderId = inserted.recordset[0].id;
     }
