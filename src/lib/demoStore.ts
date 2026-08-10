@@ -72,6 +72,7 @@ export function demoUpdateTable(id: string, payload: TableUpdateInput): void {
           ...(payload.name !== undefined ? { name: payload.name || undefined } : {}),
           ...(payload.status !== undefined ? { status: payload.status } : {}),
           ...(payload.occupiedSince !== undefined ? { occupiedSince: payload.occupiedSince ?? undefined } : {}),
+          ...(payload.waiterName !== undefined ? { waiterName: payload.waiterName ?? undefined } : {}),
         }
       : t
   );

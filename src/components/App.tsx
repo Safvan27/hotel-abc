@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useIsNarrow } from "@/hooks/useIsNarrow";
 import { createStaff, createTable, deleteStaff, deleteTable, fetchCategories, fetchItems, fetchOrderForTable, fetchSections, fetchStaff, fetchTables, login, logout, saveOrder, updateTable } from "@/lib/api";
 import type { NewStaffInput, TableInput } from "@/lib/api";
+import { sumQtyByItemId } from "@/lib/orderUtils";
 import type { CartItem, Category, HotelTable, MenuItem, OrderStatus, Role, Screen, ServeSection, StaffMember, TableStatus } from "@/lib/types";
 import LoginScreen from "./LoginScreen";
 import TablesScreen from "./TablesScreen";
@@ -20,6 +21,7 @@ export default function App() {
 
   const [screen, setScreen] = useState<Screen>("login");
   const [role, setRole] = useState<Role | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [userDisplay, setUserDisplay] = useState("");
   const [tables, setTables] = useState<HotelTable[]>([]);
   const [items, setItems] = useState<MenuItem[]>([]);
@@ -31,6 +33,11 @@ export default function App() {
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
   const [serveSection, setServeSection] = useState<ServeSection>("Dine In");
   const [cart, setCart] = useState<CartItem[]>([]);
+  // Qty already sent to the kitchen per menu item, so a later KOT preview only shows what's new.
+  const [sentQtyByItemId, setSentQtyByItemId] = useState<Record<string, number>>({});
+  // Id of the currently open table's order, once it exists — shown on the printed bill so it can
+  // be matched back to this record. Null until the order is first saved (or if none exists yet).
+  const [currentOrderId, setCurrentOrderId] = useState<number | null>(null);
   const [noteItemId, setNoteItemId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [customerOpen, setCustomerOpen] = useState(false);
@@ -75,8 +82,9 @@ export default function App() {
   };
 
   const handleLogin = async (r: Role, username: string, password: string) => {
-    const { displayName } = await login({ role: r, username, password });
+    const { id, displayName } = await login({ role: r, username, password });
     setRole(r);
+    setUserId(id);
     setUserDisplay(displayName);
     setScreen("tables");
     await loadData(r);
@@ -86,9 +94,12 @@ export default function App() {
     logout();
     setScreen("login");
     setRole(null);
+    setUserId(null);
     setUserDisplay("");
     setSelectedTableId(null);
     setCart([]);
+    setSentQtyByItemId({});
+    setCurrentOrderId(null);
     setDataLoaded(false);
     setDataError(null);
     setOrderHistoryOpen(false);
@@ -149,11 +160,16 @@ export default function App() {
     }
   };
 
-  const syncTableStatus = (id: string, patch: { status?: TableStatus; occupiedSince?: number | null }) => {
+  const syncTableStatus = (id: string, patch: { status?: TableStatus; occupiedSince?: number | null; waiterName?: string | null }) => {
     updateTable(id, patch).catch(() => showToast("Table status change wasn't saved to the server"));
   };
 
   const handleOpenTable = async (tbl: HotelTable) => {
+    // Table's already being served by someone else — surface that up front so nobody
+    // unknowingly works the same table as another waiter.
+    if (tbl.waiterName && tbl.waiterName !== userDisplay) {
+      showToast(`${tbl.waiterName} is already serving Table ${tbl.num}`);
+    }
     setScreen("order");
     setSelectedTableId(tbl.id);
 
@@ -163,24 +179,34 @@ export default function App() {
       setServeSection(existing.serveSection);
       setCustomerName(existing.customerName);
       setCustomerPhone(existing.customerPhone);
+      // "sent"/"billing" mean a KOT already went to the kitchen for these items — anything added
+      // from here on should be the only thing shown in the next KOT preview. A "held" order never
+      // reached the kitchen, so nothing counts as already sent.
+      setSentQtyByItemId(existing.status === "sent" || existing.status === "billing" ? sumQtyByItemId(existing.items) : {});
+      setCurrentOrderId(existing.id);
     } else {
       setCart([]);
       setServeSection("Dine In");
       setCustomerName("");
       setCustomerPhone("");
+      setSentQtyByItemId({});
+      setCurrentOrderId(null);
     }
   };
 
   const handleMarkOccupied = async (tbl: HotelTable) => {
     const occupiedSince = Date.now();
-    setTables((ts) => ts.map((t) => (t.id === tbl.id ? { ...t, status: "occupied", occupiedSince } : t)));
-    syncTableStatus(tbl.id, { status: "occupied", occupiedSince });
+    // Attribute the table to whoever marked it occupied, so anyone else who opens it can see
+    // who's already serving it instead of unknowingly duplicating their work.
+    setTables((ts) => ts.map((t) => (t.id === tbl.id ? { ...t, status: "occupied", occupiedSince, waiterName: userDisplay } : t)));
+    syncTableStatus(tbl.id, { status: "occupied", occupiedSince, waiterName: userDisplay });
     await handleOpenTable(tbl);
   };
 
-  const persistOrder = (status: OrderStatus) => {
-    if (!selectedTableId) return Promise.resolve();
-    return saveOrder({ tableId: selectedTableId, status, serveSection, customerName, customerPhone, items: cart });
+  const persistOrder = async (status: OrderStatus) => {
+    if (!selectedTableId) return;
+    const { id } = await saveOrder({ tableId: selectedTableId, status, serveSection, customerName, customerPhone, items: cart });
+    setCurrentOrderId(id);
   };
 
   const handleAddToCart = (itemId: string) => {
@@ -227,9 +253,23 @@ export default function App() {
     }
   };
 
+  // Attributes a still-unclaimed table to whoever's acting on it the moment an order is actually
+  // taken — Hold / Send / Print — not just via the explicit "Mark Occupied" button on TablesScreen.
+  // A table can be opened (and even have items added) straight from a "free" card without that
+  // button ever being pressed, and until now nothing set occupiedSince/waiterName for that path —
+  // so e.g. an admin taking an order that way never showed up as serving the table.
+  const claimTableIfNeeded = (tableId: string) => {
+    const tbl = tables.find((t) => t.id === tableId);
+    if (!tbl || tbl.waiterName) return;
+    const occupiedSince = tbl.occupiedSince ?? Date.now();
+    setTables((ts) => ts.map((t) => (t.id === tableId ? { ...t, status: "occupied", occupiedSince, waiterName: userDisplay } : t)));
+    syncTableStatus(tableId, { status: "occupied", occupiedSince, waiterName: userDisplay });
+  };
+
   const holdOrder = async () => {
     try {
       await persistOrder("held");
+      if (selectedTableId) claimTableIfNeeded(selectedTableId);
       showToast("Order held for Table " + (selectedTable ? selectedTable.num : ""));
       setScreen("tables");
     } catch (err) {
@@ -244,9 +284,13 @@ export default function App() {
     try {
       await persistOrder("sent");
       if (selectedTableId) {
+        claimTableIfNeeded(selectedTableId);
         setTables((ts) => ts.map((t) => (t.id === selectedTableId ? { ...t, status: "ordered" } : t)));
         syncTableStatus(selectedTableId, { status: "ordered" });
       }
+      // Everything currently in the cart just went to the kitchen — the next KOT preview should
+      // only show whatever gets added after this point.
+      setSentQtyByItemId(sumQtyByItemId(cart));
       showToast("Sent to kitchen • KOT printed");
     } catch (err) {
       await handleSaveError(err, "Failed to send order");
@@ -256,8 +300,10 @@ export default function App() {
     try {
       await persistOrder("cancelled");
       setCart([]);
-      setTables((ts) => ts.map((t) => (t.id === selectedTableId ? { ...t, status: "free", occupiedSince: undefined } : t)));
-      if (selectedTableId) syncTableStatus(selectedTableId, { status: "free", occupiedSince: null });
+      setSentQtyByItemId({});
+      setCurrentOrderId(null);
+      setTables((ts) => ts.map((t) => (t.id === selectedTableId ? { ...t, status: "free", occupiedSince: undefined, waiterName: undefined } : t)));
+      if (selectedTableId) syncTableStatus(selectedTableId, { status: "free", occupiedSince: null, waiterName: null });
       showToast("Order cancelled");
     } catch (err) {
       await handleSaveError(err, "Failed to cancel order");
@@ -270,6 +316,7 @@ export default function App() {
     }
     try {
       await persistOrder("billing");
+      if (selectedTableId) claimTableIfNeeded(selectedTableId);
       setTables((ts) => ts.map((t) => (t.id === selectedTableId ? { ...t, status: "billing" } : t)));
       if (selectedTableId) syncTableStatus(selectedTableId, { status: "billing" });
       showToast("Bill sent to printer");
@@ -281,8 +328,10 @@ export default function App() {
     try {
       await persistOrder("completed");
       setCart([]);
-      setTables((ts) => ts.map((t) => (t.id === selectedTableId ? { ...t, status: "free", occupiedSince: undefined } : t)));
-      if (selectedTableId) syncTableStatus(selectedTableId, { status: "free", occupiedSince: null });
+      setSentQtyByItemId({});
+      setCurrentOrderId(null);
+      setTables((ts) => ts.map((t) => (t.id === selectedTableId ? { ...t, status: "free", occupiedSince: undefined, waiterName: undefined } : t)));
+      if (selectedTableId) syncTableStatus(selectedTableId, { status: "free", occupiedSince: null, waiterName: null });
       showToast("Order completed — table freed");
       setScreen("tables");
     } catch (err) {
@@ -338,6 +387,9 @@ export default function App() {
           cart={cart}
           serveSection={serveSection}
           customerName={customerName}
+          waiterName={userDisplay}
+          orderId={currentOrderId}
+          sentQtyByItemId={sentQtyByItemId}
           isNarrow={isNarrow}
           onBack={() => setScreen("tables")}
           onServeSectionChange={setServeSection}
@@ -387,7 +439,7 @@ export default function App() {
       )}
 
       {orderHistoryOpen && (
-        <OrderHistoryModal onClose={() => setOrderHistoryOpen(false)} />
+        <OrderHistoryModal waiterId={userId} onClose={() => setOrderHistoryOpen(false)} />
       )}
 
       <Toast message={toastMsg} />

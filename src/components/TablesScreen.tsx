@@ -25,12 +25,22 @@ interface Props {
     onLogout: () => void;
 }
 
-function formatOccupiedDuration(since: number, now: number) {
-    const mins = Math.max(0, Math.floor((now - since) / 60000));
+function occupiedMinutes(since: number, now: number) {
+    return Math.max(0, Math.floor((now - since) / 60000));
+}
+
+function formatOccupiedDuration(mins: number) {
     if (mins < 60) return mins + "m";
     const hrs = Math.floor(mins / 60);
     const rem = mins % 60;
     return hrs + "h " + rem + "m";
+}
+
+// Green under 10 min, orange from 10 up to 20, red from 20 on (30+ stays red — it's well overdue).
+function occupiedTimeColor(mins: number) {
+    if (mins < 10) return colors.green;
+    if (mins < 20) return colors.orange;
+    return colors.danger;
 }
 
 function SeatIcon({ color }: { color: string }) {
@@ -49,6 +59,24 @@ function SeatIcon({ color }: { color: string }) {
             <circle cx="9" cy="7" r="4" />
             <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+    );
+}
+
+function WaiterIcon({ color }: { color: string }) {
+    return (
+        <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={color}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21v-1a8 8 0 0 1 16 0v1" />
         </svg>
     );
 }
@@ -142,22 +170,39 @@ export default function TablesScreen({
                     </div>
                 </div>
                 {role === "admin" && (
-                    <button
-                        onClick={onGoAdmin}
-                        style={{
-                            marginLeft: "auto",
-                            padding: "8px 14px",
-                            border: "none",
-                            borderRadius: 8,
-                            background: "rgba(255,255,255,0.18)",
-                            color: "white",
-                            fontWeight: 600,
-                            fontSize: 12,
-                            cursor: "pointer",
-                        }}
-                    >
-                        Admin Dashboard
-                    </button>
+                    <>
+                        <button
+                            onClick={onOpenMyOrders}
+                            style={{
+                                marginLeft: "auto",
+                                padding: "8px 14px",
+                                border: "none",
+                                borderRadius: 8,
+                                background: "rgba(255,255,255,0.18)",
+                                color: "white",
+                                fontWeight: 600,
+                                fontSize: 12,
+                                cursor: "pointer",
+                            }}
+                        >
+                            My Orders
+                        </button>
+                        <button
+                            onClick={onGoAdmin}
+                            style={{
+                                padding: "8px 14px",
+                                border: "none",
+                                borderRadius: 8,
+                                background: "rgba(255,255,255,0.18)",
+                                color: "white",
+                                fontWeight: 600,
+                                fontSize: 12,
+                                cursor: "pointer",
+                            }}
+                        >
+                            Admin Dashboard
+                        </button>
+                    </>
                 )}
                 {role === "waiter" && (
                     <button
@@ -375,6 +420,23 @@ export default function TablesScreen({
                             </div>
                         );
 
+                        // Who's serving this table right now, so anyone else opening it sees who took it first.
+                        const waiterRow = tbl.waiterName && (
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 6,
+                                    fontSize: 11.5,
+                                    fontWeight: 600,
+                                    color: colors.accent,
+                                }}
+                            >
+                                <WaiterIcon color={colors.accent} />
+                                {tbl.waiterName}
+                            </div>
+                        );
+
                         return (
                             <div
                                 key={tbl.id}
@@ -392,6 +454,7 @@ export default function TablesScreen({
                             >
                                 {header}
                                 {seatsRow}
+                                {waiterRow}
 
                                 <div
                                     style={{
@@ -415,27 +478,32 @@ export default function TablesScreen({
                                     >
                                         {sc.label}
                                     </span>
-                                    {tbl.occupiedSince && (
-                                        <span
-                                            style={{
-                                                display: "flex",
-                                                alignItems: "center",
-                                                gap: 3,
-                                                fontSize: 10.5,
-                                                fontWeight: 600,
-                                                color: colors.mutedLight,
-                                            }}
-                                            suppressHydrationWarning
-                                        >
-                                            <ClockIcon
-                                                color={colors.mutedLight}
-                                            />
-                                            {formatOccupiedDuration(
-                                                tbl.occupiedSince,
-                                                now,
-                                            )}
-                                        </span>
-                                    )}
+                                    {tbl.occupiedSince && (() => {
+                                        const mins = occupiedMinutes(
+                                            tbl.occupiedSince,
+                                            now,
+                                        );
+                                        const timeColor =
+                                            occupiedTimeColor(mins);
+                                        return (
+                                            <span
+                                                style={{
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: 3,
+                                                    fontSize: 10.5,
+                                                    fontWeight: 700,
+                                                    color: timeColor,
+                                                }}
+                                                suppressHydrationWarning
+                                            >
+                                                <ClockIcon
+                                                    color={timeColor}
+                                                />
+                                                {formatOccupiedDuration(mins)}
+                                            </span>
+                                        );
+                                    })()}
                                 </div>
 
                                 {tbl.status === "free" && (
