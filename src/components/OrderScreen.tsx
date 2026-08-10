@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import { colors } from "@/lib/colors";
+import { computeUnsentItems } from "@/lib/orderUtils";
 import type { CartItem, Category, HotelTable, MenuItem, ServeSection } from "@/lib/types";
+import ConfirmModal from "./ConfirmModal";
 import InvoicePanel from "./InvoicePanel";
+import PreviewBillModal from "./PreviewBillModal";
 
 interface Props {
   table: HotelTable;
@@ -12,6 +15,10 @@ interface Props {
   cart: CartItem[];
   serveSection: ServeSection;
   customerName: string;
+  waiterName: string;
+  /** Id of this table's current order, once it's been saved at least once; null until then. */
+  orderId: number | null;
+  sentQtyByItemId: Record<string, number>;
   isNarrow: boolean;
   onBack: () => void;
   onServeSectionChange: (val: ServeSection) => void;
@@ -34,6 +41,9 @@ export default function OrderScreen({
   cart,
   serveSection,
   customerName,
+  waiterName,
+  orderId,
+  sentQtyByItemId,
   isNarrow,
   onBack,
   onServeSectionChange,
@@ -51,6 +61,9 @@ export default function OrderScreen({
   const [activeCategory, setActiveCategory] = useState(categories[0]?.id ?? "");
   const [search, setSearch] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
+  const [kotPreviewOpen, setKotPreviewOpen] = useState(false);
+  const [billPreviewOpen, setBillPreviewOpen] = useState(false);
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
 
   const q = search.trim().toLowerCase();
   const catItems = items.filter((it) => it.cat === activeCategory);
@@ -59,6 +72,27 @@ export default function OrderScreen({
   const subtotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
   const total = subtotal * 1.05;
   const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
+
+  // Items still to send: whatever's in the cart beyond what a previous KOT already covered, so a
+  // table that already sent one only shows the newly-added lines in the next preview.
+  const unsentItems = computeUnsentItems(cart, sentQtyByItemId);
+  const hasSentBefore = Object.values(sentQtyByItemId).some((qty) => qty > 0);
+  const tableLabel = `Table ${table.num}${table.name ? " · " + table.name : ""}`;
+
+  const confirmSendKOT = () => {
+    setKotPreviewOpen(false);
+    setCartOpen(false);
+    onSend();
+  };
+  const confirmPrintBill = () => {
+    setBillPreviewOpen(false);
+    onPrint();
+  };
+  const confirmCancelOrder = () => {
+    setCancelConfirmOpen(false);
+    setCartOpen(false);
+    onCancel();
+  };
 
   const invoiceProps = {
     cart,
@@ -73,13 +107,22 @@ export default function OrderScreen({
       setCartOpen(false);
     },
     onSend: () => {
-      onSend();
-      setCartOpen(false);
+      // Nothing to preview — let onSend show its own "add items first" toast.
+      if (cart.length === 0) {
+        onSend();
+        return;
+      }
+      setKotPreviewOpen(true);
     },
-    onPrint,
+    onPrint: () => {
+      if (cart.length === 0) {
+        onPrint();
+        return;
+      }
+      setBillPreviewOpen(true);
+    },
     onCancel: () => {
-      onCancel();
-      setCartOpen(false);
+      setCancelConfirmOpen(true);
     },
     onComplete: () => {
       onComplete();
@@ -326,6 +369,48 @@ export default function OrderScreen({
           </div>
         )}
       </div>
+
+      {kotPreviewOpen && (
+        <PreviewBillModal
+          mode="kot"
+          tableLabel={tableLabel}
+          waiterName={waiterName}
+          serveSection={serveSection}
+          customerName={customerName}
+          items={unsentItems}
+          isAdditional={hasSentBefore}
+          onClose={() => setKotPreviewOpen(false)}
+          onConfirm={confirmSendKOT}
+          confirmDisabled={unsentItems.length === 0}
+          emptyMessage="No new items to send — everything in the cart is already with the kitchen."
+        />
+      )}
+
+      {billPreviewOpen && (
+        <PreviewBillModal
+          mode="bill"
+          tableLabel={tableLabel}
+          waiterName={waiterName}
+          orderId={orderId}
+          serveSection={serveSection}
+          customerName={customerName}
+          items={cart}
+          onClose={() => setBillPreviewOpen(false)}
+          onConfirm={confirmPrintBill}
+        />
+      )}
+
+      {cancelConfirmOpen && (
+        <ConfirmModal
+          title="Cancel Order?"
+          message={`Cancel this order for Table ${table.num}? This can't be undone.`}
+          confirmLabel="Yes, Cancel Order"
+          cancelLabel="No, Keep It"
+          danger
+          onCancel={() => setCancelConfirmOpen(false)}
+          onConfirm={confirmCancelOrder}
+        />
+      )}
     </div>
   );
 }

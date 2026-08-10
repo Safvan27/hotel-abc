@@ -7,18 +7,20 @@ import type { OrderHistoryEntry } from "@/lib/types";
 import OrderHistoryList from "./OrderHistoryList";
 
 interface Props {
+    /** Current user's id — passed explicitly so this always shows just their own orders, admins included. */
+    waiterId: string | null;
     onClose: () => void;
 }
 
-/** "My Orders" — a waiter's own order history, with per-order item details on expand. */
-export default function OrderHistoryModal({ onClose }: Props) {
+/** "My Orders" — the current user's own order history (waiter or admin), with per-order item details on expand. */
+export default function OrderHistoryModal({ waiterId, onClose }: Props) {
     const [orders, setOrders] = useState<OrderHistoryEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
-        fetchOrderHistory()
+        fetchOrderHistory(waiterId ?? undefined)
             .then((data) => {
                 if (!cancelled) setOrders(data);
             })
@@ -33,7 +35,7 @@ export default function OrderHistoryModal({ onClose }: Props) {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [waiterId]);
 
     return (
         <div

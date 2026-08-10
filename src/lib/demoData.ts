@@ -55,18 +55,18 @@ export const DEMO_ITEMS: MenuItem[] = [
 const minutesAgo = (m: number) => Date.now() - m * 60_000;
 
 export const DEMO_TABLES: HotelTable[] = [
-  { id: "T1", num: 1, section: "AC", seats: 4, status: "ordered", occupiedSince: minutesAgo(18) },
-  { id: "T2", num: 2, section: "AC", seats: 2, status: "billing", occupiedSince: minutesAgo(31) },
+  { id: "T1", num: 1, section: "AC", seats: 4, status: "ordered", occupiedSince: minutesAgo(18), waiterName: "Waiter Raj" },
+  { id: "T2", num: 2, section: "AC", seats: 2, status: "billing", occupiedSince: minutesAgo(31), waiterName: "Waiter Raj" },
   { id: "T3", num: 3, section: "AC", seats: 4, status: "free" },
   { id: "T4", num: 4, section: "AC", seats: 6, status: "free" },
-  { id: "T5", num: 5, section: "AC", seats: 4, status: "ordered", occupiedSince: minutesAgo(70) },
+  { id: "T5", num: 5, section: "AC", seats: 4, status: "ordered", occupiedSince: minutesAgo(70), waiterName: "Waiter Raj" },
   { id: "T6", num: 6, section: "AC", seats: 2, status: "free" },
-  { id: "T7", num: 7, section: "Outdoor", seats: 4, status: "billing", occupiedSince: minutesAgo(6) },
+  { id: "T7", num: 7, section: "Outdoor", seats: 4, status: "billing", occupiedSince: minutesAgo(6), waiterName: "Waiter Raj" },
   { id: "T8", num: 8, section: "Outdoor", seats: 4, status: "free" },
   { id: "T9", num: 9, section: "Outdoor", seats: 2, status: "free" },
-  { id: "T10", num: 10, section: "Outdoor", seats: 6, status: "ordered", occupiedSince: minutesAgo(45) },
+  { id: "T10", num: 10, section: "Outdoor", seats: 6, status: "ordered", occupiedSince: minutesAgo(45), waiterName: "Waiter Raj" },
   { id: "T11", num: 11, section: "Outdoor", seats: 4, status: "free" },
-  { id: "T12", num: 12, section: "Outdoor", seats: 4, status: "ordered", occupiedSince: minutesAgo(71) },
+  { id: "T12", num: 12, section: "Outdoor", seats: 4, status: "ordered", occupiedSince: minutesAgo(71), waiterName: "Waiter Raj" },
 ];
 
 let cartIdSeq = 0;

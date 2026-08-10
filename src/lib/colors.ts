@@ -17,6 +17,7 @@ export const colors = {
   danger: "oklch(0.55 0.15 30)",
   dangerBorder: "oklch(0.85 0.06 30)",
   green: "oklch(0.55 0.13 150)",
+  orange: "oklch(0.62 0.15 65)",
 };
 
 export const statusColors: Record<TableStatus, { bg: string; border: string; dot: string; label: string }> = {

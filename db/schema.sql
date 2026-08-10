@@ -31,7 +31,10 @@ CREATE TABLE dbo.HotelTables (
     seats         INT NOT NULL,
     status        NVARCHAR(20) NOT NULL DEFAULT 'free' CHECK (status IN ('free', 'occupied', 'ordered', 'billing')),
     occupiedSince DATETIME2 NULL,
-    name          NVARCHAR(50) NULL
+    name          NVARCHAR(50) NULL,
+    -- Display name of the waiter who marked the table occupied; cleared when it's freed again.
+    -- Lets anyone else opening the table see who's already serving it.
+    waiterName    NVARCHAR(100) NULL
 );
 GO
 
@@ -114,17 +117,17 @@ GO
 DECLARE @AC INT = (SELECT id FROM dbo.Sections WHERE name = 'AC');
 DECLARE @Outdoor INT = (SELECT id FROM dbo.Sections WHERE name = 'Outdoor');
 
-INSERT INTO dbo.HotelTables (id, num, sectionId, seats, status, occupiedSince) VALUES
-    ('T1',  1,  @AC,      4, 'ordered', DATEADD(MINUTE, -18, SYSDATETIME())),
-    ('T2',  2,  @AC,      2, 'billing', DATEADD(MINUTE, -31, SYSDATETIME())),
-    ('T3',  3,  @AC,      4, 'free',    NULL),
-    ('T4',  4,  @AC,      6, 'free',    NULL),
-    ('T5',  5,  @AC,      4, 'ordered', DATEADD(MINUTE, -70, SYSDATETIME())),
-    ('T6',  6,  @AC,      2, 'free',    NULL),
-    ('T7',  7,  @Outdoor, 4, 'billing', DATEADD(MINUTE, -6,  SYSDATETIME())),
-    ('T8',  8,  @Outdoor, 4, 'free',    NULL),
-    ('T9',  9,  @Outdoor, 2, 'free',    NULL),
-    ('T10', 10, @Outdoor, 6, 'ordered', DATEADD(MINUTE, -45, SYSDATETIME())),
-    ('T11', 11, @Outdoor, 4, 'free',    NULL),
-    ('T12', 12, @Outdoor, 4, 'ordered', DATEADD(MINUTE, -71, SYSDATETIME()));
+INSERT INTO dbo.HotelTables (id, num, sectionId, seats, status, occupiedSince, waiterName) VALUES
+    ('T1',  1,  @AC,      4, 'ordered', DATEADD(MINUTE, -18, SYSDATETIME()), 'Waiter Raj'),
+    ('T2',  2,  @AC,      2, 'billing', DATEADD(MINUTE, -31, SYSDATETIME()), 'Waiter Raj'),
+    ('T3',  3,  @AC,      4, 'free',    NULL, NULL),
+    ('T4',  4,  @AC,      6, 'free',    NULL, NULL),
+    ('T5',  5,  @AC,      4, 'ordered', DATEADD(MINUTE, -70, SYSDATETIME()), 'Waiter Raj'),
+    ('T6',  6,  @AC,      2, 'free',    NULL, NULL),
+    ('T7',  7,  @Outdoor, 4, 'billing', DATEADD(MINUTE, -6,  SYSDATETIME()), 'Waiter Raj'),
+    ('T8',  8,  @Outdoor, 4, 'free',    NULL, NULL),
+    ('T9',  9,  @Outdoor, 2, 'free',    NULL, NULL),
+    ('T10', 10, @Outdoor, 6, 'ordered', DATEADD(MINUTE, -45, SYSDATETIME()), 'Waiter Raj'),
+    ('T11', 11, @Outdoor, 4, 'free',    NULL, NULL),
+    ('T12', 12, @Outdoor, 4, 'ordered', DATEADD(MINUTE, -71, SYSDATETIME()), 'Waiter Raj');
 GO

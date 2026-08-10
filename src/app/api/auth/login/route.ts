@@ -19,8 +19,9 @@ export async function POST(request: NextRequest) {
     const demoPass = role === "admin" ? process.env.DEMO_ADMIN_PASS : process.env.DEMO_WAITER_PASS;
     const demoName = role === "admin" ? "Admin" : "Waiter Raj";
     if (demoUser && demoPass && username === demoUser && password === demoPass) {
-      const token = signAuthToken({ sub: "demo-" + role, username, role: role as Role, displayName: demoName });
-      return Response.json({ role, displayName: demoName, token });
+      const id = "demo-" + role;
+      const token = signAuthToken({ sub: id, username, role: role as Role, displayName: demoName });
+      return Response.json({ id, role, displayName: demoName, token });
     }
     return Response.json({ error: "Invalid username or password" }, { status: 401 });
   }
@@ -38,5 +39,5 @@ export async function POST(request: NextRequest) {
   }
 
   const token = signAuthToken({ sub: String(user.id), username, role: role as Role, displayName: user.displayName });
-  return Response.json({ role, displayName: user.displayName, token });
+  return Response.json({ id: String(user.id), role, displayName: user.displayName, token });
 }

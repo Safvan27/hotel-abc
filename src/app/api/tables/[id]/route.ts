@@ -10,12 +10,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { id } = await params;
   const body = await request.json();
-  const { section, seats, name, status, occupiedSince } = body as {
+  const { section, seats, name, status, occupiedSince, waiterName } = body as {
     section?: string;
     seats?: number;
     name?: string;
     status?: string;
     occupiedSince?: number | null;
+    waiterName?: string | null;
   };
 
   if (seats !== undefined && (!Number.isInteger(seats) || seats < 1)) {
@@ -60,6 +61,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (occupiedSince !== undefined) {
     sets.push("occupiedSince = @occupiedSince");
     req.input("occupiedSince", sql.DateTime2, occupiedSince === null ? null : new Date(occupiedSince));
+  }
+  if (waiterName !== undefined) {
+    sets.push("waiterName = @waiterName");
+    req.input("waiterName", sql.NVarChar, waiterName);
   }
 
   if (sets.length === 0) {

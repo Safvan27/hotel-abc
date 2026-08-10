@@ -38,6 +38,7 @@ export interface LoginPayload {
 }
 
 export interface LoginResult {
+  id: string;
   role: Role;
   displayName: string;
   token: string;
@@ -152,6 +153,7 @@ export interface TableUpdateInput {
   name?: string;
   status?: TableStatus;
   occupiedSince?: number | null;
+  waiterName?: string | null;
 }
 
 export async function updateTable(id: string, payload: TableUpdateInput): Promise<void> {

@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
 
   const pool = await getPool();
   const result = await pool.request().query(`
-    SELECT t.id, t.num, s.name AS section, t.seats, t.status, t.occupiedSince, t.name
+    SELECT t.id, t.num, s.name AS section, t.seats, t.status, t.occupiedSince, t.name, t.waiterName
     FROM dbo.HotelTables t
     JOIN dbo.Sections s ON s.id = t.sectionId
     ORDER BY t.num
@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
     ...row,
     name: row.name ?? undefined,
     occupiedSince: row.occupiedSince ? new Date(row.occupiedSince).getTime() : undefined,
+    waiterName: row.waiterName ?? undefined,
   }));
 
   return Response.json(tables);

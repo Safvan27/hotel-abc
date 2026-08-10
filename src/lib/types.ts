@@ -25,6 +25,10 @@ export interface HotelTable {
   status: TableStatus;
   occupiedSince?: number;
   name?: string;
+  // Display name of the waiter who first took the table's current (still-open) order — set when an
+  // order is created, cleared once the table is freed. Lets anyone else who opens the table see who
+  // took it first, instead of unknowingly working the same table as someone else.
+  waiterName?: string;
 }
 
 export interface CartItem {
